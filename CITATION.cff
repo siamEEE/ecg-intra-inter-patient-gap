@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper below."
+title: "ecg-intra-inter-patient-gap"
+repository-code: "https://github.com/siamEEE/ecg-intra-inter-patient-gap"
+license: MIT
+authors:
+  - given-names: Juhaer
+    family-names: Mahtab
+    affiliation: "American International University-Bangladesh"
+  - given-names: Arajit
+    family-names: Saha
+    affiliation: "American International University-Bangladesh"
+preferred-citation:
+  type: conference-paper
+  title: "Performance Evaluation of ECG Arrhythmia Classification: A Comparative Study of Intra-Patient and Inter-Patient Using Deep Learning and Machine Learning"
+  authors:
+    - given-names: Juhaer
+      family-names: Mahtab
+    - given-names: Arajit
+      family-names: Saha
+  collection-title: "2026 IEEE 3rd International Conference on Computing, Applications and Systems (COMPAS)"
+  conference:
+    name: "COMPAS 2026"
+    city: Dhaka
+    country: BD
+  year: 2026

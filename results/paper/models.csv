@@ -1,0 +1,5 @@
+model,intra_acc,intra_macro_f1,inter_acc,inter_macro_f1
+Random Forest,96.80,0.7549,90.64,0.4714
+XGBoost,97.20,0.7918,86.00,0.4894
+LightGBM,96.43,0.7945,87.26,0.4753
+MS-ResNet+RR,95.64,0.7451,88.11,0.5026

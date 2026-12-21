@@ -1,0 +1,9 @@
+model,protocol,N,S,V,F,Q,source
+MS-ResNet+RR,intra,0.9794,0.7570,0.7745,0.2694,0.9454,Table IV
+MS-ResNet+RR,inter,0.9439,0.2715,0.5831,0.1178,0.5967,Table IV
+Random Forest,intra,0.984,0.814,0.833,0.191,0.952,run log
+XGBoost,intra,0.987,0.834,0.853,0.322,0.963,run log
+LightGBM,intra,0.983,0.818,0.833,0.376,0.963,run log
+Random Forest,inter,0.95,0.12,0.72,0.00,0.57,run log
+XGBoost,inter,0.92,0.22,0.66,0.08,0.56,run log
+LightGBM,inter,0.93,0.19,0.65,0.03,0.57,run log
