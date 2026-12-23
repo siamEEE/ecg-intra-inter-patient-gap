@@ -7,9 +7,6 @@ authors:
   - given-names: Juhaer
     family-names: Mahtab
     affiliation: "American International University-Bangladesh"
-  - given-names: Arajit
-    family-names: Saha
-    affiliation: "American International University-Bangladesh"
 preferred-citation:
   type: conference-paper
   title: "Performance Evaluation of ECG Arrhythmia Classification: A Comparative Study of Intra-Patient and Inter-Patient Using Deep Learning and Machine Learning"
