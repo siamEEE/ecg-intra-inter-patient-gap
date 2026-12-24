@@ -11,42 +11,45 @@
 ![Conference](https://img.shields.io/badge/IEEE%20COMPAS-2026-6A4CE2)
 ![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)
 
-<img src="docs/images/gap.png" width="920" alt="Published F1 scores under both protocols. Macro-F1 falls from 0.75-0.79 to 0.47-0.50 for all four models. For MS-ResNet+RR the supraventricular class falls from 0.76 to 0.27.">
+<img src="docs/images/gap.png" width="920" alt="Intra- and inter-patient scores of four models. Macro-F1 falls from 0.89-0.91 to 0.52-0.59, and F1 of supraventricular beats from 0.87-0.89 to 0.17-0.44.">
 
-*Published results. Each line joins the same model's score on patients it has seen and on patients it has not.*
+*Each line joins the same model's score on patients it has seen and on patients it has not.*
 
 </div>
 
 ---
 
-This repository holds the code and logged results behind the COMPAS 2026 paper
+Code and results for the study in the IEEE COMPAS 2026 paper
 **"Performance Evaluation of ECG Arrhythmia Classification: A Comparative Study of Intra-Patient and Inter-Patient Using Deep Learning and Machine Learning."**
+Four classifiers are trained on MIT-BIH and SVDB heartbeats, once with patients mixed between training and test, and once with separate patients.
 
-> [!IMPORTANT]
-> **The published run has an extraction bug.** While preparing this repository we found that the original annotation parser places MIT-BIH beat windows away from their labelled beats. In the saved DS2 beats, only 14.7% have the QRS where the R-peak should be, against 96.2% when the records are read correctly. The RR features are largely unaffected. The waveform input and the 41 waveform features are not.
-> The numbers below are the published ones. **Please do not use them as a benchmark** until the corrected run is posted. Details and evidence: [Known issues](docs/03_known_issues.md).
+*This code uses corrected beat extraction and evaluation, so its numbers differ from the paper: [changes since the paper](docs/03_changes_since_the_paper.md).*
 
-The code therefore contains two pipelines:
-
-| Pipeline | What it is | Results |
-|---|---|---|
-| `paper` | The original run, kept as it was, bug included | Published, below |
-| `corrected` | Same models and protocols, with the official annotation reader, centred windows, the standard DS1/DS2 split and separate validation patients | Not run yet |
-
-## Published results
+## Results
 
 | Model | Intra acc. | Intra macro-F1 | Inter acc. | Inter macro-F1 | Drop |
 |---|:-:|:-:|:-:|:-:|:-:|
-| Random Forest | 96.80% | 0.7549 | 90.64% | 0.4714 | 0.284 |
-| XGBoost | 97.20% | 0.7918 | 86.00% | 0.4894 | 0.302 |
-| LightGBM | 96.43% | 0.7945 | 87.26% | 0.4753 | 0.319 |
-| MS-ResNet+RR | 95.64% | 0.7451 | 88.11% | 0.5026 | 0.243 |
+| Random Forest | 98.28% | 0.8881 | 93.77% | 0.5172 | 0.371 |
+| XGBoost | 98.38% | 0.9065 | 92.41% | 0.5861 | 0.320 |
+| LightGBM | 98.44% | 0.9110 | 92.97% | 0.5726 | 0.338 |
+| MS-ResNet+RR | 98.38% | 0.9145 | 81.14% | 0.5402 | 0.374 |
 
-**Accuracy hides the problem.** Normal beats are 87% of the test set, so a model can stay near 90% accuracy while it misses most supraventricular beats. In the published inter-patient run, 61% of them were called normal.
+F1 per class, intra → inter:
 
-<img src="docs/images/confusion.png" width="820" alt="Confusion matrices of MS-ResNet+RR under both protocols, as row percentages and beat counts">
+| Model | N normal | S supraventricular | V ventricular | F fusion |
+|---|:-:|:-:|:-:|:-:|
+| Random Forest | 0.99 → 0.97 | 0.88 → 0.17 | 0.94 → 0.93 | 0.74 → 0.00 |
+| XGBoost | 0.99 → 0.96 | 0.88 → 0.44 | 0.95 → 0.94 | 0.80 → 0.00 |
+| LightGBM | 0.99 → 0.96 | 0.89 → 0.40 | 0.96 → 0.93 | 0.81 → 0.00 |
+| MS-ResNet+RR | 0.99 → 0.89 | 0.87 → 0.43 | 0.96 → 0.83 | 0.83 → 0.00 |
 
-<sub><b>MS-ResNet+RR confusion matrices</b> (inter-patient: paper Fig. 5). Every published MS-ResNet+RR score can be recomputed from these counts with <code>make check</code>.</sub>
+- **Every model drops by 0.32 to 0.37 macro-F1** on unseen patients, although three of them keep more than 92% accuracy.
+- **The loss sits in the rare classes.** Supraventricular F1 falls to 0.44 or lower, and fusion beats are almost never found. Tree models keep their ventricular F1.
+- **XGBoost generalises best.** MS-ResNet+RR has a narrow lead on known patients, but on new ones it labels 14% of normal beats as fusion.
+
+<img src="docs/images/confusion.png" width="760" alt="Inter-patient confusion matrices of XGBoost and MS-ResNet+RR, as row percentages and beat counts">
+
+**Limits.** Each model was trained once, with one random seed. The intra-patient test set is drawn from all beats, about two thirds of them from SVDB, while the inter-patient test set is DS2 only, so part of the gap can come from the different mix of recordings. Records 201 (DS1) and 202 (DS2) belong to the same person in the standard split.
 
 ## How it works
 
@@ -68,7 +71,7 @@ flowchart LR
     X[Beat, 270 samples] --> FI[Fine branch, 360 Hz<br/>5 residual blocks] -->|256| CC
     X --> CO[Coarse branch, pooled to 90 Hz<br/>3 residual blocks] -->|64| CC
     R[4 RR features] --> ML[RR branch<br/>2-layer MLP] -->|32| CC
-    CC[Concatenate, 352] --> HD[Dense head<br/>256, 128] --> O[N, S, V, F, Q]
+    CC[Concatenate, 352] --> HD[Dense head<br/>256, 128] --> O[N, S, V, F]
 ```
 
 ## Quick start
@@ -78,15 +81,13 @@ git clone https://github.com/siamEEE/ecg-intra-inter-patient-gap
 cd ecg-intra-inter-patient-gap
 pip install -r requirements.txt
 
-make check        # recompute the published numbers from the logged counts (seconds)
+make check        # recompute every reported metric from the confusion matrices (seconds)
 make test         # unit tests and every configuration on synthetic records (minutes, CPU)
 
 make data         # download MIT-BIH and SVDB from PhysioNet
-make trees        # three tree models, both protocols, corrected pipeline (CPU)
-make deep         # MS-ResNet+RR, both protocols, corrected pipeline (GPU advised)
+make trees        # three tree models, both protocols (CPU)
+make deep         # MS-ResNet+RR, both protocols (GPU advised)
 ```
-
-Add `PIPELINE=paper` to run the original pipeline. The original code used two sets of notebook settings, and some were only partly logged, so expect values close to the paper rather than identical ones.
 
 ## Guides
 
@@ -94,24 +95,23 @@ Add `PIPELINE=paper` to run the original pipeline. The original code used two se
 |---|---|---|
 | 1 | [Method](docs/01_method.md) | classes, features, network, loss and training settings |
 | 2 | [Reproduce](docs/02_reproduce.md) | commands, outputs, and how to run on Colab or Kaggle |
-| 3 | [Known issues](docs/03_known_issues.md) | what is wrong in the published run, with evidence |
-| 4 | [Paper ↔ code map](docs/04_paper_to_code.md) | the file behind each table, figure and claim |
+| 3 | [Changes since the paper](docs/03_changes_since_the_paper.md) | what differs from the paper, and which findings hold |
+| 4 | [Paper ↔ code map](docs/04_paper_to_code.md) | the file behind each part of the paper |
 
 ## Repository layout
 
 ```
 ├── ecg_gap/                the package
-│   ├── config.py           constants, record splits and the two pipelines
-│   ├── annotations.py      official annotation reader and the original parser
+│   ├── config.py           constants, class map and record split
 │   ├── beats.py            beat windows and RR features
 │   ├── features.py         45 hand-crafted features
 │   ├── model.py            MS-ResNet+RR
 │   ├── training.py         focal loss, dynamic weights, MixUp, SMOTE on class F
 │   ├── data.py             caching and the intra/inter splits
 │   └── metrics.py          accuracy, F1, kappa and MCC from a confusion matrix
-├── scripts/                download_data, run, check_paper_numbers, check_alignment, make_figures
+├── scripts/                download_data, run, check_results, make_figures
 ├── tests/                  unit tests and an end-to-end run on synthetic records
-├── results/paper/          published tables and the logged confusion matrices
+├── results/                metrics and confusion matrix of every run, and the run log
 └── docs/                   guides and figures
 ```
 

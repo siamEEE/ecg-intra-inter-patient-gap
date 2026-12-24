@@ -1,0 +1,14 @@
+{
+ "protocol": "inter",
+ "model": "ms-resnet",
+ "classes": ["N", "S", "V", "F"],
+ "confusion": [[36741, 1390, 104, 5983], [574, 986, 268, 8], [298, 340, 2555, 26], [359, 2, 14, 13]],
+ "accuracy": 0.8114,
+ "macro_f1": 0.5402,
+ "kappa": 0.3962,
+ "mcc": 0.4391,
+ "f1": {"N": 0.8941, "S": 0.433, "V": 0.8295, "F": 0.0041},
+ "best_epoch": 4,
+ "selection_macro_f1": 0.5142,
+ "selected_on": "validation"
+}

@@ -7,7 +7,7 @@ on:
 
 jobs:
   numbers:
-    name: Published numbers
+    name: Reported numbers
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

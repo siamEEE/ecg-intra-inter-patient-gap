@@ -22,7 +22,7 @@ def _down(a, b):
 
 
 class MSResNetRR(nn.Module):
-    def __init__(self, n_classes=5):
+    def __init__(self, n_classes=4):
         super().__init__()
         self.fine = nn.Sequential(                                   # 360 Hz -> 256
             nn.Conv1d(1, 64, 15, padding=7, bias=False), nn.GroupNorm(8, 64), nn.ReLU(), nn.AvgPool1d(2),

@@ -1,0 +1,121 @@
+Kaggle, T4 GPU, 24 Dec 2026. Order: trees inter, trees intra, MS-ResNet+RR inter, MS-ResNet+RR intra.
+* marks a new best epoch on the held-out training data.
+
+training   N=208,017  S=13,137  V=13,725  F=437  total=235,316
+test       N=44,218  S=1,836  V=3,219  F=388  total=49,661
+random-forest  inter  acc 93.77  macro-F1 0.5172  N 0.967  S 0.173  V 0.930  F 0.000
+xgboost        inter  acc 92.41  macro-F1 0.5861  N 0.959  S 0.444  V 0.940  F 0.002
+lightgbm       inter  acc 92.97  macro-F1 0.5726  N 0.962  S 0.399  V 0.926  F 0.003
+done in 10.0 min
+training   N=208,017  S=13,137  V=13,725  F=437  total=235,316
+test       N=44,218  S=1,836  V=3,219  F=388  total=49,661
+random-forest  intra  acc 98.28  macro-F1 0.8881  N 0.992  S 0.877  V 0.943  F 0.740
+xgboost        intra  acc 98.38  macro-F1 0.9065  N 0.993  S 0.884  V 0.951  F 0.799
+lightgbm       intra  acc 98.44  macro-F1 0.9110  N 0.993  S 0.886  V 0.956  F 0.809
+done in 10.5 min
+training   N=208,017  S=13,137  V=13,725  F=437  total=235,316
+test       N=44,218  S=1,836  V=3,219  F=388  total=49,661
+epoch   1  selection macro-F1 0.4665  *
+epoch   2  selection macro-F1 0.4887  *
+epoch   3  selection macro-F1 0.4908  *
+epoch   4  selection macro-F1 0.5142  *
+epoch   5  selection macro-F1 0.5109
+epoch   6  selection macro-F1 0.4676
+epoch   7  selection macro-F1 0.4815
+epoch   8  selection macro-F1 0.4350
+epoch   9  selection macro-F1 0.4712
+epoch  10  selection macro-F1 0.4459
+epoch  11  selection macro-F1 0.4303
+epoch  12  selection macro-F1 0.4371
+epoch  13  selection macro-F1 0.4566
+epoch  14  selection macro-F1 0.3523
+epoch  15  selection macro-F1 0.4780
+epoch  16  selection macro-F1 0.4085
+epoch  17  selection macro-F1 0.4333
+epoch  18  selection macro-F1 0.4552
+epoch  19  selection macro-F1 0.4446
+epoch  20  selection macro-F1 0.4304
+epoch  21  selection macro-F1 0.4350
+epoch  22  selection macro-F1 0.4063
+epoch  23  selection macro-F1 0.4044
+epoch  24  selection macro-F1 0.4108
+epoch  25  selection macro-F1 0.4329
+epoch  26  selection macro-F1 0.4193
+epoch  27  selection macro-F1 0.4378
+epoch  28  selection macro-F1 0.4294
+epoch  29  selection macro-F1 0.4359
+epoch  30  selection macro-F1 0.4414
+epoch  31  selection macro-F1 0.4654
+epoch  32  selection macro-F1 0.4501
+epoch  33  selection macro-F1 0.4480
+epoch  34  selection macro-F1 0.4547
+ms-resnet      inter  acc 81.14  macro-F1 0.5402  N 0.894  S 0.433  V 0.830  F 0.004
+done in 33.4 min
+training   N=208,017  S=13,137  V=13,725  F=437  total=235,316
+test       N=44,218  S=1,836  V=3,219  F=388  total=49,661
+epoch   1  selection macro-F1 0.6425  *
+epoch   2  selection macro-F1 0.8175  *
+epoch   3  selection macro-F1 0.6945
+epoch   4  selection macro-F1 0.8086
+epoch   5  selection macro-F1 0.7627
+epoch   6  selection macro-F1 0.7934
+epoch   7  selection macro-F1 0.7639
+epoch   8  selection macro-F1 0.8379  *
+epoch   9  selection macro-F1 0.7846
+epoch  10  selection macro-F1 0.8852  *
+epoch  11  selection macro-F1 0.8755
+epoch  12  selection macro-F1 0.8471
+epoch  13  selection macro-F1 0.8858  *
+epoch  14  selection macro-F1 0.8750
+epoch  15  selection macro-F1 0.9004  *
+epoch  16  selection macro-F1 0.8659
+epoch  17  selection macro-F1 0.9022  *
+epoch  18  selection macro-F1 0.8962
+epoch  19  selection macro-F1 0.8894
+epoch  20  selection macro-F1 0.9107  *
+epoch  21  selection macro-F1 0.8902
+epoch  22  selection macro-F1 0.9001
+epoch  23  selection macro-F1 0.9148  *
+epoch  24  selection macro-F1 0.9124
+epoch  25  selection macro-F1 0.8967
+epoch  26  selection macro-F1 0.9100
+epoch  27  selection macro-F1 0.9104
+epoch  28  selection macro-F1 0.9145
+epoch  29  selection macro-F1 0.9074
+epoch  30  selection macro-F1 0.9130
+epoch  31  selection macro-F1 0.9062
+epoch  32  selection macro-F1 0.9172  *
+epoch  33  selection macro-F1 0.9154
+epoch  34  selection macro-F1 0.9212  *
+epoch  35  selection macro-F1 0.9094
+epoch  36  selection macro-F1 0.9173
+epoch  37  selection macro-F1 0.9153
+epoch  38  selection macro-F1 0.9114
+epoch  39  selection macro-F1 0.9099
+epoch  40  selection macro-F1 0.9174
+epoch  41  selection macro-F1 0.8788
+epoch  42  selection macro-F1 0.8738
+epoch  43  selection macro-F1 0.8640
+epoch  44  selection macro-F1 0.9055
+epoch  45  selection macro-F1 0.8961
+epoch  46  selection macro-F1 0.8891
+epoch  47  selection macro-F1 0.8876
+epoch  48  selection macro-F1 0.9016
+epoch  49  selection macro-F1 0.8572
+epoch  50  selection macro-F1 0.8876
+epoch  51  selection macro-F1 0.9002
+epoch  52  selection macro-F1 0.8910
+epoch  53  selection macro-F1 0.9033
+epoch  54  selection macro-F1 0.8918
+epoch  55  selection macro-F1 0.8919
+epoch  56  selection macro-F1 0.8842
+epoch  57  selection macro-F1 0.9148
+epoch  58  selection macro-F1 0.9113
+epoch  59  selection macro-F1 0.8986
+epoch  60  selection macro-F1 0.9072
+epoch  61  selection macro-F1 0.8823
+epoch  62  selection macro-F1 0.9068
+epoch  63  selection macro-F1 0.9047
+epoch  64  selection macro-F1 0.8938
+ms-resnet      intra  acc 98.38  macro-F1 0.9145  N 0.992  S 0.874  V 0.961  F 0.831
+done in 64.7 min

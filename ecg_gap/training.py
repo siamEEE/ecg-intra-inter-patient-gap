@@ -25,14 +25,6 @@ class Recipe:
     momentum: float = 0.85
     mixup_alpha: float = 0.5
     smote_f: int = 4000           # F beats after SMOTE, training partition only
-    augment: str = "full"         # "full" or "light"
-    scale_rr: bool = True
-    unit_range: bool = True       # beats live in [0, 1] (paper) or are z-scored (corrected)
-
-
-# The two published deep runs did not share one recipe (docs/03_known_issues.md, item 5).
-INTER = Recipe()
-INTRA = Recipe(epochs=80, patience=15, weight_cap=15.0, augment="light", scale_rr=False)
 
 
 def seed_everything(seed=SEED):
@@ -49,17 +41,16 @@ def smote_fusion(X, y, rr, target):
 
 
 class Beats(Dataset):
-    def __init__(self, X, y, rr, recipe, train=False):
+    def __init__(self, X, y, rr, train=False):
         self.X, self.y = torch.as_tensor(X, dtype=torch.float32), torch.as_tensor(y, dtype=torch.long)
-        self.rr = torch.as_tensor(scale_rr(rr) if recipe.scale_rr else rr, dtype=torch.float32)
-        self.recipe, self.train = recipe, train
+        self.rr = torch.as_tensor(scale_rr(rr), dtype=torch.float32)
+        self.train = train
 
     def __len__(self):
         return len(self.y)
 
-    def _augment(self, x):
-        if self.recipe.augment == "light":
-            return torch.roll(x * random.uniform(0.95, 1.05), random.randint(-3, 3))
+    @staticmethod
+    def _augment(x):
         if random.random() > 0.6:
             x = x + torch.randn_like(x) * 0.008
         if random.random() > 0.6:
@@ -68,10 +59,8 @@ class Beats(Dataset):
             x = torch.roll(x, random.randint(-5, 5))
         if random.random() > 0.6:                          # mild time-scale change, +-8 %
             b = resample(resample(x.numpy().astype(np.float64), int(BEAT_LEN * random.uniform(0.92, 1.08))), BEAT_LEN)
-            if self.recipe.unit_range:
-                b = (b - b.min()) / (np.ptp(b) + 1e-10)
             x = torch.as_tensor(b, dtype=torch.float32)
-        return x.clamp(0, 1) if self.recipe.unit_range else x
+        return x
 
     def __getitem__(self, i):
         x = self._augment(self.X[i]) if self.train else self.X[i]
@@ -100,24 +89,23 @@ def update_weights(w, y_true, y_pred, momentum):
 
 
 @torch.no_grad()
-def predict(model, X, y, rr, recipe, device, batch=256):
+def predict(model, X, y, rr, device, batch=256):
     model.eval()
-    loader = DataLoader(Beats(X, y, rr, recipe), batch_size=batch)
+    loader = DataLoader(Beats(X, y, rr), batch_size=batch)
     return np.concatenate([model(x.to(device), r.to(device)).argmax(1).cpu().numpy() for x, r, _ in loader])
 
 
 def fit(model, train, select, recipe, device, log=print):
-    """Train on `train`; early stopping and class weights read `select`.
+    """Train on `train`; early stopping and class weights read `select`, never the test set.
 
-    The published runs passed the test set as `select`. The corrected pipeline
-    passes held-out training patients. Returns the best epoch and its macro-F1.
+    Leaves the best weights in `model`. Returns the best epoch and its macro-F1 on `select`.
     """
     X, y, rr = smote_fusion(*train, recipe.smote_f)
     k = model.head[-1].out_features
     n = np.maximum(np.bincount(y, minlength=k), 1)
     w = np.clip(n.sum() / (k * n), 1.0, recipe.weight_cap)
     w = w / w.min()
-    loader = DataLoader(Beats(X, y, rr, recipe, train=True), batch_size=recipe.batch, shuffle=True,
+    loader = DataLoader(Beats(X, y, rr, train=True), batch_size=recipe.batch, shuffle=True,
                         num_workers=2, pin_memory=device.type == "cuda")
     opt = torch.optim.Adam(model.parameters(), lr=recipe.lr, weight_decay=recipe.weight_decay)
     sched = torch.optim.lr_scheduler.CosineAnnealingWarmRestarts(opt, T_0=40, T_mult=2, eta_min=recipe.lr / 200)
@@ -136,7 +124,7 @@ def fit(model, train, select, recipe, device, log=print):
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             opt.step()
         sched.step()
-        pred = predict(model, *select, recipe, device)
+        pred = predict(model, *select, device)
         f1 = f1_score(select[1], pred, average="macro", labels=range(k), zero_division=0)
         w = update_weights(w, select[1], pred, recipe.momentum)
         if f1 > best[1]:

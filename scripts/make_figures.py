@@ -1,9 +1,5 @@
-"""README figures (docs/images).
-
-    python scripts/make_figures.py                       results figures
-    python scripts/make_figures.py data/mitdb/100        also the alignment figure from record 100
-"""
-import csv
+"""README figures (docs/images), drawn from results/*.json."""
+import json
 import sys
 from pathlib import Path
 
@@ -15,9 +11,10 @@ from matplotlib.colors import LinearSegmentedColormap            # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from ecg_gap.config import CLASSES, FS, POST_R, PRE_R            # noqa: E402
+from ecg_gap.config import CLASSES                               # noqa: E402
 
-PAPER, OUT = ROOT / "results" / "paper", ROOT / "docs" / "images"
+OUT = ROOT / "docs" / "images"
+MODELS = {"random-forest": "Random Forest", "xgboost": "XGBoost", "lightgbm": "LightGBM", "ms-resnet": "MS-ResNet+RR"}
 INTRA, INTER = "#257de0", "#f47230"
 INK, INK2, GRID = "#191919", "#666666", "#e3e3e3"
 plt.rcParams.update({
@@ -28,8 +25,8 @@ plt.rcParams.update({
     "savefig.dpi": 200, "savefig.bbox": "tight"})
 
 
-def table(name):
-    return list(csv.DictReader(open(PAPER / name)))
+def result(model, protocol):
+    return json.loads((ROOT / "results" / f"{model}_{protocol}.json").read_text())
 
 
 def save(fig, name):
@@ -54,79 +51,38 @@ def dumbbell(ax, labels, a, b, title):
 
 
 def gap():
-    m = table("models.csv")
-    f = {r["protocol"]: r for r in table("per_class_f1.csv") if r["model"] == "MS-ResNet+RR"}
-    fig, ax = plt.subplots(1, 2, figsize=(11, 3.5), gridspec_kw={"wspace": 0.32})
-    dumbbell(ax[0], [r["model"] for r in m], [float(r["intra_macro_f1"]) for r in m],
-             [float(r["inter_macro_f1"]) for r in m], "Macro-F1, four models")
-    names = ["N  normal", "S  supraventricular", "V  ventricular", "F  fusion", "Q  paced / unknown"]
-    dumbbell(ax[1], names, [float(f["intra"][c]) for c in CLASSES], [float(f["inter"][c]) for c in CLASSES],
-             "F1 per class, MS-ResNet+RR")
+    fig, ax = plt.subplots(1, 2, figsize=(11, 3.4), gridspec_kw={"wspace": 0.32})
+    for a, title, value in ((ax[0], "Macro-F1", lambda r: r["macro_f1"]),
+                            (ax[1], "F1 of supraventricular beats (S)", lambda r: r["f1"]["S"])):
+        dumbbell(a, list(MODELS.values()), [value(result(m, "intra")) for m in MODELS],
+                 [value(result(m, "inter")) for m in MODELS], title)
     h, l = ax[0].get_legend_handles_labels()
-    fig.legend(h, l, loc="upper center", bbox_to_anchor=(0.5, 1.08), ncol=2)
+    fig.legend(h, l, loc="upper center", bbox_to_anchor=(0.5, 1.09), ncol=2)
     save(fig, "gap.png")
 
 
 def confusion():
+    """Inter-patient confusion matrices of the best tree model and of the network."""
     cmap = LinearSegmentedColormap.from_list("b", ["#ffffff", "#9cc4f3", "#257de0", "#0b3a75"])
-    fig, axes = plt.subplots(1, 2, figsize=(10.4, 4.9), gridspec_kw={"wspace": 0.18})
-    for ax, p, title in zip(axes, ("intra", "inter"), ("Intra-patient", "Inter-patient")):
-        cm = np.array([[int(r[c]) for c in CLASSES] for r in table(f"confusion_{p}.csv")])
+    fig, axes = plt.subplots(1, 2, figsize=(9.6, 4.5), gridspec_kw={"wspace": 0.22})
+    n = len(CLASSES)
+    for ax, m in zip(axes, ("xgboost", "ms-resnet")):
+        cm = np.array(result(m, "inter")["confusion"])
         share = cm / cm.sum(1, keepdims=True)
         ax.imshow(share, cmap=cmap, vmin=0, vmax=1)
-        for i in range(5):
-            for j in range(5):
-                ax.text(j, i, f"{share[i, j]:.0%}\n{cm[i, j]:,}", ha="center", va="center", fontsize=9,
+        for i in range(n):
+            for j in range(n):
+                ax.text(j, i, f"{share[i, j]:.0%}\n{cm[i, j]:,}", ha="center", va="center", fontsize=10,
                         color="white" if share[i, j] > 0.45 else INK)
-        ax.set_xticks(range(5), CLASSES, color=INK); ax.set_yticks(range(5), CLASSES, color=INK)
-        ax.set_xticks(np.arange(-0.5, 5), minor=True); ax.set_yticks(np.arange(-0.5, 5), minor=True)
+        ax.set_xticks(range(n), CLASSES, color=INK); ax.set_yticks(range(n), CLASSES, color=INK)
+        ax.set_xticks(np.arange(-0.5, n), minor=True); ax.set_yticks(np.arange(-0.5, n), minor=True)
         ax.grid(False); ax.grid(which="minor", color="white", lw=2)
         ax.tick_params(which="both", length=0)
         ax.spines[:].set_visible(False)
-        ax.set(title=title, xlabel="Predicted class", ylabel="True class")
+        ax.set(title=f"{MODELS[m]}, inter-patient", xlabel="Predicted class", ylabel="True class")
     save(fig, "confusion.png")
-
-
-def alignment(path):
-    """The same labelled beats, located by the two annotation readers."""
-    import wfdb
-    from ecg_gap.annotations import read_legacy, read_wfdb
-    from ecg_gap.config import AAMI
-    x = wfdb.rdrecord(str(path), channels=[0]).p_signal[:, 0]
-    pos = {}
-    for key, reader in (("wfdb", read_wfdb), ("legacy", read_legacy)):
-        p, s = reader(path)
-        pos[key] = np.array([q for q, c in zip(p, s) if c in AAMI])
-    k = 10
-    t0 = pos["wfdb"][k] - 300
-    t = (np.arange(t0, t0 + 1300) - t0) / FS
-    fig = plt.figure(figsize=(11, 5.4))
-    gs = fig.add_gridspec(2, 2, height_ratios=[1, 1.15], hspace=0.55, wspace=0.16)
-    ax = fig.add_subplot(gs[0, :])
-    ax.plot(t, x[t0:t0 + 1300], color=INK2, lw=1.2)
-    for key, c, label in (("wfdb", INTRA, "true position"), ("legacy", INTER, "position used")):
-        a = (pos[key][k] - t0) / FS
-        ax.axvspan(a - PRE_R / FS, a + POST_R / FS, color=c, alpha=0.16, lw=0)
-        ax.axvline(a, color=c, lw=2)
-        ax.text(a + 0.03, 1.32, f"beat {k + 1}, {label}", fontsize=10, va="top")
-    a, b = ((pos[key][k] - t0) / FS for key in ("wfdb", "legacy"))
-    ax.annotate("", (b, -0.95), (a, -0.95), arrowprops=dict(arrowstyle="->", color=INK, lw=1.3))
-    ax.text((a + b) / 2, -0.9, f"{pos['legacy'][k] - pos['wfdb'][k]} samples = {b - a:.2f} s", ha="center", va="bottom", fontsize=10)
-    ax.set(title="Record 100: one labelled beat and its 270-sample window", xlabel="Time (s)", ylabel="mV",
-           xlim=(0, t[-1]), ylim=(-1.1, 1.4))
-    ms = np.arange(-PRE_R, POST_R) / FS * 1000
-    for i, (key, c, title) in enumerate((("wfdb", INTRA, "Official reader: windows centred on the R-peak"),
-                                         ("legacy", INTER, "Original parser: windows land anywhere"))):
-        ax = fig.add_subplot(gs[1, i])
-        for r in pos[key][5:65]:
-            ax.plot(ms, x[r - PRE_R:r + POST_R], color=c, lw=0.7, alpha=0.35)
-        ax.axvline(0, color=INK, lw=1, ls="--")
-        ax.set(title=title, xlabel="Time from the assumed R-peak (ms), 60 beats", ylabel="mV" if i == 0 else "", ylim=(-1.1, 1.4))
-    save(fig, "alignment.png")
 
 
 if __name__ == "__main__":
     gap()
     confusion()
-    if len(sys.argv) > 1:
-        alignment(Path(sys.argv[1]))

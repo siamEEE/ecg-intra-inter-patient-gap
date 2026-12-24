@@ -1,4 +1,5 @@
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -17,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_branch_sizes_match_fig_3():
     net, x, rr = MSResNetRR().eval(), torch.randn(2, 1, 270), torch.rand(2, 4)
     assert net.fine(x).shape == (2, 256) and net.coarse(x).shape == (2, 64) and net.rr(rr).shape == (2, 32)
-    assert net.embed(x, rr).shape == (2, 352) and net(x, rr).shape == (2, 5)
+    assert net.embed(x, rr).shape == (2, 352) and net(x, rr).shape == (2, 4)
 
 
 def test_smote_touches_class_f_only():
@@ -42,15 +43,15 @@ def test_metrics_against_sklearn():
     assert np.isclose(m["kappa"], sk.cohen_kappa_score(y, p)) and np.isclose(m["mcc"], sk.matthews_corrcoef(y, p))
 
 
-@pytest.mark.parametrize("pipeline", ["paper", "corrected"])
 @pytest.mark.parametrize("protocol", ["intra", "inter"])
 @pytest.mark.parametrize("model", ["trees", "ms-resnet"])
-def test_every_configuration_runs(mini_data, tmp_path, pipeline, protocol, model):
+def test_every_configuration_runs(mini_data, tmp_path, protocol, model):
     """End to end on synthetic records. Checks the plumbing, says nothing about accuracy."""
-    subprocess.run(["cp", "-r", str(ROOT / "ecg_gap"), str(ROOT / "scripts"), str(tmp_path)], check=True)
-    subprocess.run([sys.executable, str(tmp_path / "scripts/run.py"), "--pipeline", pipeline, "--protocol", protocol,
-                    "--model", model, "--data", str(mini_data), "--epochs", "1"], check=True)
-    out = sorted((tmp_path / "results" / pipeline).glob("*.json"))
+    for folder in ("ecg_gap", "scripts"):
+        shutil.copytree(ROOT / folder, tmp_path / folder)
+    subprocess.run([sys.executable, str(tmp_path / "scripts/run.py"), "--protocol", protocol, "--model", model,
+                    "--data", str(mini_data), "--epochs", "1"], check=True)
+    out = sorted((tmp_path / "results").glob("*.json"))
     assert len(out) == (3 if model == "trees" else 1)
     r = json.loads(out[0].read_text())
-    assert len(r["confusion"]) == (5 if pipeline == "paper" else 4) and 0 <= r["macro_f1"] <= 1
+    assert len(r["confusion"]) == 4 and 0 <= r["macro_f1"] <= 1

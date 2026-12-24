@@ -31,12 +31,11 @@ def write_record(folder, name, fs, symbols, note="(N", seed=0):
 @pytest.fixture(scope="session")
 def mini_data(tmp_path_factory):
     """Synthetic stand-ins for every MIT-BIH record and three SVDB records."""
-    from ecg_gap.config import DS1, DS2, PACED
+    from ecg_gap.config import DS1, DS2
     root = tmp_path_factory.mktemp("data")
     rng = np.random.default_rng(1)
-    for i, name in enumerate(DS1 + DS2 + PACED):
-        p = [0.1, 0.05, 0.05, 0.05, 0.75] if name in PACED else [0.7, 0.12, 0.12, 0.06, 0.0]
-        write_record(root / "mitdb", name, 360, rng.choice(["N", "A", "V", "F", "/"], 40, p=p), seed=i)
+    for i, name in enumerate(DS1 + DS2):
+        write_record(root / "mitdb", name, 360, rng.choice(["N", "A", "V", "F"], 40, p=[0.7, 0.12, 0.12, 0.06]), seed=i)
     for i in range(3):
         write_record(root / "svdb", str(800 + i), 128, rng.choice(["N", "A", "V"], 40, p=[0.6, 0.3, 0.1]),
                      note="", seed=100 + i)
